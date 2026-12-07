@@ -23,12 +23,16 @@
 <div class="modal" id="cartModal"><div class="dialog"><button class="btn close" onclick="closeModal('cartModal')">✕</button><h2>سلة المشتريات</h2><div id="cartItems"></div><div class="total"><span>المجموع التقديري</span><span id="cartTotal">$0.00</span></div><button class="btn primary" style="width:100%" onclick="checkout()">متابعة وإرسال الطلب التجريبي</button><p class="muted">لا تدفع أي مبلغ. الطلب للتجربة فقط.</p></div></div>
 <div class="modal" id="checkoutModal"><div class="dialog"><button class="btn close" onclick="closeModal('checkoutModal')">✕</button><h2>بيانات الطلب</h2><div class="field"><label>الاسم</label><input id="cName" placeholder="اسمك"></div><div class="field"><label>رقم واتساب للتواصل</label><input id="cPhone" placeholder="+90..."></div><div class="field"><label>معرّف اللاعب / الحساب (إن لزم)</label><input id="cId" placeholder="Player ID أو User ID"></div><div class="field"><label>ملاحظات</label><textarea id="cNote" placeholder="اكتب أي تفاصيل إضافية"></textarea></div><div class="notice">هذه نسخة اختبارية: سيتم حفظ الطلب على جهازك فقط، ولن يصل إلى المتجر أو مزود الشحن.</div><button class="btn primary" style="width:100%;margin-top:14px" onclick="saveOrder()">حفظ الطلب التجريبي</button></div></div>
 <div class="modal" id="accountModal"><div class="dialog"><button class="btn close" onclick="closeModal('accountModal')">✕</button><h2>حساب العميل</h2><p class="muted">تسجيل الدخول الحقيقي عبر Google وFacebook والهاتف يحتاج إعداد خادم ومزود هوية. هذه واجهة تعريفية فقط.</p><div class="field"><label>البريد الإلكتروني أو رقم الهاتف</label><input placeholder="أدخل بريدك أو رقمك"></div><button class="btn" style="width:100%;margin:5px 0" onclick="alert('لم يتم ربط Google OAuth بعد.')">متابعة باستخدام Google</button><button class="btn" style="width:100%;margin:5px 0" onclick="alert('لم يتم ربط Facebook Login بعد.')">متابعة باستخدام Facebook</button><button class="btn primary" style="width:100%;margin:5px 0" onclick="alert('لم يتم ربط التحقق برقم الهاتف بعد.')">متابعة برقم الهاتف</button><div class="orders"><h3>طلباتي على هذا الجهاز</h3><div id="myOrders"></div></div></div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+const SUPABASE_URL="https://jxnycmnawatosklyasfy.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY="sb_publishable_urqCYVsCWkVqGOWVM7DDDg_Npf837U3";
+const dbClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 const defaults=[{id:1,name:"PUBG Mobile",icon:"🎮",price:2.5,desc:"شحن شدات ببجي موبايل",cat:"games"},{id:2,name:"TikTok Coins",icon:"🎵",price:3,desc:"كوينز تيك توك",cat:"social"},{id:3,name:"WAHO",icon:"💎",price:1.5,desc:"كوينز واهو",cat:"social"},{id:4,name:"Instagram",icon:"📸",price:2,desc:"خدمات رقمية",cat:"social"},{id:5,name:"Free Fire",icon:"🔥",price:2,desc:"جواهر فري فاير",cat:"games"},{id:6,name:"Mobile Legends",icon:"⚔️",price:2.5,desc:"شحن نقاط اللعبة",cat:"games"},{id:7,name:"Likee",icon:"❤️",price:1.8,desc:"خدمات وكوينز لايكي",cat:"social"},{id:8,name:"Telegram",icon:"✈️",price:2,desc:"خدمات تيليغرام",cat:"social"}];
 let products=load("nex_products",defaults),cart=load("nex_cart",[]),orders=load("nex_orders",[]);
 function load(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}}function persist(){localStorage.setItem("nex_products",JSON.stringify(products));localStorage.setItem("nex_cart",JSON.stringify(cart));localStorage.setItem("nex_orders",JSON.stringify(orders))}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function render(){let q=(document.getElementById("search")?.value||"").toLowerCase(),cat=document.getElementById("category")?.value||"all";let list=products.filter(p=>(cat==="all"||p.cat===cat)&&(p.name+" "+p.desc).toLowerCase().includes(q));document.getElementById("productGrid").innerHTML=list.length?list.map(p=>'<article class="card"><div class="icon">'+(p.icon||"✨")+'</div><h3>'+esc(p.name)+'</h3><div class="muted">'+esc(p.desc||"خدمة رقمية")+'</div><div class="price">يبدأ من $'+Number(p.price).toFixed(2)+'</div><button class="btn primary" onclick="addCart('+p.id+')">أضف إلى السلة</button></article>').join(""):'<div class="empty">لا توجد نتائج مطابقة.</div>';document.getElementById("cartCount").textContent=cart.reduce((a,x)=>a+x.qty,0);renderCart();renderOrders()}
+function render(){let q=(document.getElementById("search")?.value||"").toLowerCase(),cat=document.getElementById("category")?.value||"all";let list=products.filter(p=>(cat==="all"||p.cat===cat)&&(p.name+" "+p.desc).toLowerCase().includes(q));document.getElementById("productGrid").innerHTML=list.length?list.map(p=>'<article class="card"><div class="icon">'+(p.icon||"✨")+'</div><h3>'+esc(p.name)+'</h3><div class="muted">'+esc(p.desc||"خدمة رقمية")+'</div><div class="price">يبدأ من $'+Number(p.price).toFixed(2)+'</div><button class="btn primary" onclick='addCart("+JSON.stringify(p.id)+")'>أضف إلى السلة</button></article>').join(""):'<div class="empty">لا توجد نتائج مطابقة.</div>';document.getElementById("cartCount").textContent=cart.reduce((a,x)=>a+x.qty,0);renderCart();renderOrders()}
 function addCart(id){let p=products.find(x=>x.id===id);if(!p)return;let item=cart.find(x=>x.id===id);if(item)item.qty++;else cart.push({id:p.id,name:p.name,price:p.price,qty:1});persist();render();toast("تمت إضافة المنتج إلى السلة")}
 function changeQty(id,delta){let x=cart.find(x=>x.id===id);if(x)x.qty+=delta;cart=cart.filter(x=>x.qty>0);persist();render()}
 function removeCart(id){cart=cart.filter(x=>x.id!==id);persist();render()}
@@ -41,4 +45,19 @@ function addProduct(){let name=document.getElementById("pName").value.trim(),des
 function resetProducts(){if(!confirm("استعادة قائمة المنتجات الأساسية؟"))return;products=defaults.map(x=>({...x}));persist();render();toast("تمت استعادة المنتجات")}
 function toast(t){let el=document.getElementById("toast");if(!el){el=document.createElement("div");el.id="toast";el.style.cssText="position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#17364a;border:1px solid #4ce4ff;color:white;padding:12px 18px;border-radius:12px;z-index:30";document.body.appendChild(el)}el.textContent=t;el.style.display="block";clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.style.display="none",2600)}
 render();
+async function syncProductsFromCloud(){
+  try {
+    const {data,error}=await dbClient.from("products").select("id,name,category,description,price,currency,is_active,stock_status").eq("is_active",true).order("created_at",{ascending:true});
+    if(error) throw error;
+    if(data && data.length){
+      products=data.map(p=>({id:p.id,name:p.name,desc:p.description||"خدمة رقمية",price:Number(p.price),cat:p.category,icon:p.category==="games"?"🎮":"💎",currency:p.currency}));
+      render();
+      document.querySelector(".badge").textContent="متصل بقاعدة بيانات NEXMART";
+    }
+  } catch(e) {
+    console.error("Supabase product sync:",e.message);
+    document.querySelector(".badge").textContent="وضع تجريبي — تعذر تحميل المنتجات السحابية";
+  }
+}
+syncProductsFromCloud();
 </script></body></html>
